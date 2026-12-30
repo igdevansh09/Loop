@@ -1,0 +1,211 @@
+{
+  "notes": "Local-only evaluation dataset (zero fake rows in production Supabase). Graded relevance: 2 = strong fit, 1 = partial fit, 0 = irrelevant. Edit labels directly to re-run evaluations.",
+  "developers": [
+    {
+      "id": "dev-1",
+      "handle": "dev_nestjs_queue",
+      "ai_primary_stack": "TypeScript, NestJS, BullMQ, Redis, PostgreSQL, Docker",
+      "ai_assessment": "Strong backend engineer focused on async job pipelines, auth guards, and rate limiting. Builds clean modular NestJS APIs backed by Postgres and Redis queues.",
+      "ai_weekend_build": "Production-ready API gateway with BullMQ workers, JWT auth, and Docker Compose."
+    },
+    {
+      "id": "dev-2",
+      "handle": "dev_expo_rn",
+      "ai_primary_stack": "React Native, Expo, TypeScript, Zustand, Reanimated, Supabase",
+      "ai_assessment": "Mobile-first developer who shipped gesture-driven Expo apps with offline state persistence. Comfortable wiring Supabase Auth, push notifications, and real-time feeds.",
+      "ai_weekend_build": "Polished cross-platform Expo mobile MVP with smooth animations and realtime sync."
+    },
+    {
+      "id": "dev-3",
+      "handle": "dev_agentic_rag",
+      "ai_primary_stack": "Python, FastAPI, LangGraph, Qdrant, pgvector, OpenAI, Gemini",
+      "ai_assessment": "Applied AI engineer experienced with hybrid retrieval, tool-calling agents, and grounded citations. Regularly builds eval harnesses for RAG pipelines and prompt-injection tests.",
+      "ai_weekend_build": "Multi-step cited RAG agent with hybrid vector search and evaluation script."
+    },
+    {
+      "id": "dev-4",
+      "handle": "dev_nextjs_ui",
+      "ai_primary_stack": "Next.js, React, TailwindCSS, TypeScript, Prisma, Shadcn",
+      "ai_assessment": "Product-focused full-stack web developer with strong design intuition and responsive UI craft. Ships dashboards, landing pages, and SSR apps quickly.",
+      "ai_weekend_build": "Interactive SaaS dashboard with charts, filters, and clean responsive design."
+    },
+    {
+      "id": "dev-5",
+      "handle": "dev_solidity_web3",
+      "ai_primary_stack": "Solidity, Hardhat, Foundry, Ethers.js, TypeScript, Next.js",
+      "ai_assessment": "Smart contract builder who writes tested ERC-20/ERC-721 contracts and gas-optimized DeFi primitives. Connects wallets with minimal frontends for hackathon demos.",
+      "ai_weekend_build": "Audited escrow smart contract deployed on testnet with wallet UI."
+    },
+    {
+      "id": "dev-6",
+      "handle": "dev_ml_vision",
+      "ai_primary_stack": "Python, PyTorch, OpenCV, CUDA, YOLO, FastAPI",
+      "ai_assessment": "Computer vision specialist training and quantizing object detection models. Serves inference behind lightweight FastAPI containers.",
+      "ai_weekend_build": "Real-time webcam defect detector with fine-tuned YOLO model and REST API."
+    },
+    {
+      "id": "dev-7",
+      "handle": "dev_rust_systems",
+      "ai_primary_stack": "Rust, Tokio, WebAssembly, gRPC, Linux, eBPF",
+      "ai_assessment": "Systems programmer passionate about low-latency networking, memory safety, and observability tooling. Writes clean async Rust services and WASM modules.",
+      "ai_weekend_build": "High-throughput TCP proxy or eBPF latency profiler CLI."
+    },
+    {
+      "id": "dev-8",
+      "handle": "dev_flutter_firebase",
+      "ai_primary_stack": "Flutter, Dart, Firebase, Firestore, Riverpod, FCM",
+      "ai_assessment": "Cross-platform app developer shipping Android and iOS builds with Flutter. Relies on Firebase Auth, Firestore, and cloud messaging for quick MVP launches.",
+      "ai_weekend_build": "Habit-tracking mobile app with push reminders and Firestore sync."
+    },
+    {
+      "id": "dev-9",
+      "handle": "dev_devops_k8s",
+      "ai_primary_stack": "Docker, Kubernetes, Terraform, GitHub Actions, Prometheus, Grafana",
+      "ai_assessment": "Infrastructure and SRE-minded engineer automating CI/CD, container orchestration, and observability stacks. Keeps cloud bills predictable with autoscaling and alerts.",
+      "ai_weekend_build": "Zero-downtime deploy pipeline with monitoring dashboards and load tests."
+    },
+    {
+      "id": "dev-10",
+      "handle": "dev_data_kafka",
+      "ai_primary_stack": "Python, Kafka, ClickHouse, dbt, Airflow, SQL, PostgreSQL",
+      "ai_assessment": "Data engineer building streaming ingestion pipelines and analytical warehouses. Strong in SQL modeling, backfills, and real-time event processing.",
+      "ai_weekend_build": "Streaming Kafka-to-ClickHouse analytics pipeline with dbt models."
+    }
+  ],
+  "teams": [
+    {
+      "id": "team-1",
+      "project_name": "QueueOps",
+      "project_description": "Developer platform for monitoring BullMQ workers, Redis retry queues, dead-letter replay, and NestJS webhook delivery reliability.",
+      "required_skills": "NestJS, BullMQ, Redis, PostgreSQL, TypeScript"
+    },
+    {
+      "id": "team-2",
+      "project_name": "CiteAgent",
+      "project_description": "Enterprise document copilot built with LangGraph agents, Qdrant hybrid search (BM25 + dense), and strict inline citations with evals.",
+      "required_skills": "Python, LangGraph, Qdrant, RAG, FastAPI"
+    },
+    {
+      "id": "team-3",
+      "project_name": "CampusPulse",
+      "project_description": "Gesture-driven mobile app for college hackathons featuring swipe team matching, offline caching, and FCM push alerts built in Expo.",
+      "required_skills": "React Native, Expo, TypeScript, Supabase, Zustand"
+    },
+    {
+      "id": "team-4",
+      "project_name": "MetricBoard",
+      "project_description": "Self-serve SaaS analytics dashboard with SSR charts, filterable tables, dark mode, and collaborative workspaces.",
+      "required_skills": "Next.js, React, TailwindCSS, Prisma, TypeScript"
+    },
+    {
+      "id": "team-5",
+      "project_name": "EscrowChain",
+      "project_description": "On-chain hackathon bounty escrow using milestone payouts, Foundry fuzz tests, and ERC-20 token streaming.",
+      "required_skills": "Solidity, Foundry, Hardhat, Ethers.js"
+    },
+    {
+      "id": "team-6",
+      "project_name": "RoadWatch CV",
+      "project_description": "Dashcam pothole and traffic sign detector running quantized YOLO inference via OpenCV and exposing alerts over FastAPI.",
+      "required_skills": "PyTorch, OpenCV, YOLO, Python, FastAPI"
+    },
+    {
+      "id": "team-7",
+      "project_name": "PacketLens",
+      "project_description": "Lightweight Linux container network debugger capturing HTTP latency anomalies using eBPF probes and a Rust gRPC collector.",
+      "required_skills": "Rust, eBPF, Linux, gRPC, Tokio"
+    },
+    {
+      "id": "team-8",
+      "project_name": "SplitMate",
+      "project_description": "Student group expense tracker with instant receipt splitting, offline-first sync, and FCM settlement reminders built with Flutter.",
+      "required_skills": "Flutter, Dart, Firebase, Firestore, FCM"
+    },
+    {
+      "id": "team-9",
+      "project_name": "ShipGuard CI",
+      "project_description": "Automated canary deployment controller with Kubernetes rollbacks, Terraform modules, Prometheus SLOs, and Grafana dashboards.",
+      "required_skills": "Kubernetes, Terraform, Docker, GitHub Actions, Prometheus"
+    },
+    {
+      "id": "team-10",
+      "project_name": "StreamLedger",
+      "project_description": "Real-time clickstream ingestion engine moving millions of events from Kafka into ClickHouse with dbt transformation DAGs.",
+      "required_skills": "Kafka, ClickHouse, dbt, Python, SQL"
+    },
+    {
+      "id": "team-11",
+      "project_name": "CodeReviewMCP",
+      "project_description": "Backend API and MCP tool server indexing GitHub repos into pgvector and Qdrant so AI agents verify PR claims against real code.",
+      "required_skills": "TypeScript, NestJS, pgvector, Qdrant, PostgreSQL"
+    },
+    {
+      "id": "team-12",
+      "project_name": "HabitArena",
+      "project_description": "Social streak tracker mobile app with crisp animations, push notifications, and a web leaderboard dashboard.",
+      "required_skills": "React Native, Expo, Firebase, TypeScript, Next.js"
+    }
+  ],
+  "labels": [
+    { "developerId": "dev-1", "teamId": "team-1", "relevance": 2 },
+    { "developerId": "dev-1", "teamId": "team-11", "relevance": 2 },
+    { "developerId": "dev-1", "teamId": "team-9", "relevance": 1 },
+    { "developerId": "dev-1", "teamId": "team-4", "relevance": 1 },
+    { "developerId": "dev-1", "teamId": "team-5", "relevance": 0 },
+    { "developerId": "dev-1", "teamId": "team-6", "relevance": 0 },
+
+    { "developerId": "dev-2", "teamId": "team-3", "relevance": 2 },
+    { "developerId": "dev-2", "teamId": "team-12", "relevance": 2 },
+    { "developerId": "dev-2", "teamId": "team-8", "relevance": 1 },
+    { "developerId": "dev-2", "teamId": "team-4", "relevance": 1 },
+    { "developerId": "dev-2", "teamId": "team-7", "relevance": 0 },
+
+    { "developerId": "dev-3", "teamId": "team-2", "relevance": 2 },
+    { "developerId": "dev-3", "teamId": "team-11", "relevance": 2 },
+    { "developerId": "dev-3", "teamId": "team-6", "relevance": 1 },
+    { "developerId": "dev-3", "teamId": "team-1", "relevance": 1 },
+    { "developerId": "dev-3", "teamId": "team-8", "relevance": 0 },
+
+    { "developerId": "dev-4", "teamId": "team-4", "relevance": 2 },
+    { "developerId": "dev-4", "teamId": "team-12", "relevance": 1 },
+    { "developerId": "dev-4", "teamId": "team-3", "relevance": 1 },
+    { "developerId": "dev-4", "teamId": "team-5", "relevance": 1 },
+    { "developerId": "dev-4", "teamId": "team-7", "relevance": 0 },
+
+    { "developerId": "dev-5", "teamId": "team-5", "relevance": 2 },
+    { "developerId": "dev-5", "teamId": "team-4", "relevance": 1 },
+    { "developerId": "dev-5", "teamId": "team-1", "relevance": 0 },
+    { "developerId": "dev-5", "teamId": "team-6", "relevance": 0 },
+    { "developerId": "dev-5", "teamId": "team-8", "relevance": 0 },
+
+    { "developerId": "dev-6", "teamId": "team-6", "relevance": 2 },
+    { "developerId": "dev-6", "teamId": "team-2", "relevance": 1 },
+    { "developerId": "dev-6", "teamId": "team-10", "relevance": 0 },
+    { "developerId": "dev-6", "teamId": "team-5", "relevance": 0 },
+    { "developerId": "dev-6", "teamId": "team-3", "relevance": 0 },
+
+    { "developerId": "dev-7", "teamId": "team-7", "relevance": 2 },
+    { "developerId": "dev-7", "teamId": "team-9", "relevance": 1 },
+    { "developerId": "dev-7", "teamId": "team-1", "relevance": 1 },
+    { "developerId": "dev-7", "teamId": "team-10", "relevance": 1 },
+    { "developerId": "dev-7", "teamId": "team-8", "relevance": 0 },
+
+    { "developerId": "dev-8", "teamId": "team-8", "relevance": 2 },
+    { "developerId": "dev-8", "teamId": "team-12", "relevance": 1 },
+    { "developerId": "dev-8", "teamId": "team-3", "relevance": 1 },
+    { "developerId": "dev-8", "teamId": "team-7", "relevance": 0 },
+    { "developerId": "dev-8", "teamId": "team-10", "relevance": 0 },
+
+    { "developerId": "dev-9", "teamId": "team-9", "relevance": 2 },
+    { "developerId": "dev-9", "teamId": "team-7", "relevance": 1 },
+    { "developerId": "dev-9", "teamId": "team-1", "relevance": 1 },
+    { "developerId": "dev-9", "teamId": "team-10", "relevance": 1 },
+    { "developerId": "dev-9", "teamId": "team-3", "relevance": 0 },
+
+    { "developerId": "dev-10", "teamId": "team-10", "relevance": 2 },
+    { "developerId": "dev-10", "teamId": "team-11", "relevance": 1 },
+    { "developerId": "dev-10", "teamId": "team-2", "relevance": 1 },
+    { "developerId": "dev-10", "teamId": "team-1", "relevance": 1 },
+    { "developerId": "dev-10", "teamId": "team-8", "relevance": 0 }
+  ]
+}
