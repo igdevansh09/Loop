@@ -12,8 +12,11 @@ import { REDIS_CLIENT } from '../redis/redis.module.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import {
   LOOP_JOBS_QUEUE,
+  type IngestProfileJobData,
+  type IngestTeamJobData,
   type JobRecord,
-  type PingJobData,
+  type JobType,
+  type LoopJobData,
 } from './jobs.types.js';
 
 /**
@@ -23,13 +26,13 @@ import {
 @Injectable()
 export class JobsService implements OnModuleDestroy {
   private readonly logger = new Logger(JobsService.name);
-  private readonly queue: Queue<PingJobData>;
+  private readonly queue: Queue<LoopJobData>;
 
   constructor(
     @Inject(SupabaseService) private readonly supabase: SupabaseService,
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
   ) {
-    this.queue = new Queue<PingJobData>(LOOP_JOBS_QUEUE, {
+    this.queue = new Queue<LoopJobData>(LOOP_JOBS_QUEUE, {
       connection: this.redis,
       defaultJobOptions: {
         attempts: 3,
@@ -47,16 +50,21 @@ export class JobsService implements OnModuleDestroy {
     await this.queue.close();
   }
 
-  async enqueuePing(userId: string, message?: string): Promise<JobRecord> {
-    const safePayload = message ? { message } : {};
-
+  private async createAndEnqueue(params: {
+    userId: string;
+    type: JobType;
+    payload: Record<string, unknown>;
+    buildJobData: (jobRecordId: string) => LoopJobData;
+    beforeEnqueue?: (jobRecordId: string) => Promise<void>;
+    onEnqueueError?: (jobRecordId: string) => Promise<void>;
+  }): Promise<JobRecord> {
     const { data: row, error: insertError } = await this.supabase.admin
       .from('jobs')
       .insert({
-        user_id: userId,
-        type: 'ping',
+        user_id: params.userId,
+        type: params.type,
         status: 'queued',
-        payload: safePayload,
+        payload: params.payload,
       })
       .select('*')
       .single<JobRecord>();
@@ -67,18 +75,14 @@ export class JobsService implements OnModuleDestroy {
     }
 
     try {
-      await this.queue.add(
-        'ping',
-        {
-          jobRecordId: row.id,
-          userId,
-          message,
-        },
-        {
-          // Using the Supabase UUID as BullMQ jobId prevents duplicate queuing.
-          jobId: row.id,
-        },
-      );
+      if (params.beforeEnqueue) {
+        await params.beforeEnqueue(row.id);
+      }
+
+      await this.queue.add(params.type, params.buildJobData(row.id), {
+        // Using the Supabase UUID as BullMQ jobId prevents duplicate queuing.
+        jobId: row.id,
+      });
 
       await this.supabase.admin
         .from('jobs')
@@ -87,6 +91,10 @@ export class JobsService implements OnModuleDestroy {
 
       return { ...row, bull_job_id: row.id };
     } catch (error) {
+      if (params.onEnqueueError) {
+        await params.onEnqueueError(row.id).catch(() => undefined);
+      }
+
       const reason =
         error instanceof Error ? error.message : 'Queue unavailable';
       this.logger.error(`Failed to enqueue job ${row.id}: ${reason}`);
@@ -98,6 +106,66 @@ export class JobsService implements OnModuleDestroy {
 
       throw new ServiceUnavailableException('Job queue unavailable');
     }
+  }
+
+  async enqueuePing(userId: string, message?: string): Promise<JobRecord> {
+    return this.createAndEnqueue({
+      userId,
+      type: 'ping',
+      payload: message ? { message } : {},
+      buildJobData: (jobRecordId) => ({
+        jobRecordId,
+        userId,
+        message,
+      }),
+    });
+  }
+
+  async enqueueProfileIngestion(params: {
+    userId: string;
+    githubHandle: string;
+    usedFreeTier: boolean;
+    hasByokKey: boolean;
+    force?: boolean;
+    beforeEnqueue?: (jobRecordId: string) => Promise<void>;
+    onEnqueueError?: (jobRecordId: string) => Promise<void>;
+  }): Promise<JobRecord> {
+    return this.createAndEnqueue({
+      userId: params.userId,
+      type: 'ingest_profile',
+      // Never store API keys in payload — only a boolean flag!
+      payload: {
+        githubHandle: params.githubHandle,
+        hasByokKey: params.hasByokKey,
+        force: Boolean(params.force),
+      },
+      buildJobData: (jobRecordId): IngestProfileJobData => ({
+        jobRecordId,
+        userId: params.userId,
+        githubHandle: params.githubHandle,
+        usedFreeTier: params.usedFreeTier,
+        hasByokKey: params.hasByokKey,
+        force: params.force,
+      }),
+      beforeEnqueue: params.beforeEnqueue,
+      onEnqueueError: params.onEnqueueError,
+    });
+  }
+
+  async enqueueTeamIngestion(
+    userId: string,
+    teamId: string,
+  ): Promise<JobRecord> {
+    return this.createAndEnqueue({
+      userId,
+      type: 'ingest_team',
+      payload: { teamId },
+      buildJobData: (jobRecordId): IngestTeamJobData => ({
+        jobRecordId,
+        userId,
+        teamId,
+      }),
+    });
   }
 
   async getJobForUser(jobId: string, userId: string): Promise<JobRecord> {

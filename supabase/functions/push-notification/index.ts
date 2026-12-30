@@ -108,6 +108,14 @@ serve(async (req) => {
     let soundFile = "default";
     let tokens: string[] = [];
 
+    const tokenOwners = new Map<string, string[]>();
+    const addTokenForUser = (userId: string, token: string) => {
+      tokens.push(token);
+      const owners = tokenOwners.get(token) ?? [];
+      if (!owners.includes(userId)) owners.push(userId);
+      tokenOwners.set(token, owners);
+    };
+
     if (table === "teams" && type === "INSERT") {
       if (!record.id || !record.founder_id) {
         return new Response(JSON.stringify({ error: "Missing team fields" }), {
@@ -125,13 +133,13 @@ serve(async (req) => {
 
       const { data: users } = await supabase
         .from("users")
-        .select("push_tokens")
+        .select("id, push_tokens")
         .neq("id", record.founder_id);
 
       if (users) {
         users.forEach((u) => {
-          if (u.push_tokens && Array.isArray(u.push_tokens)) {
-            tokens.push(...u.push_tokens);
+          if (u.id && u.push_tokens && Array.isArray(u.push_tokens)) {
+            u.push_tokens.forEach((t: string) => addTokenForUser(u.id, t));
           }
         });
       }
@@ -200,7 +208,9 @@ serve(async (req) => {
           .single();
 
         if (userData?.push_tokens && Array.isArray(userData.push_tokens)) {
-          tokens.push(...userData.push_tokens);
+          userData.push_tokens.forEach((t: string) =>
+            addTokenForUser(targetUserId, t),
+          );
         }
       }
     } else {
@@ -219,7 +229,8 @@ serve(async (req) => {
     const projectId = JSON.parse(serviceAccountJson).project_id;
     const accessToken = await getAccessToken(serviceAccountJson);
 
-    const fcmRequests = tokens.map((token) => {
+    const uniqueTokens = [...new Set(tokens)];
+    const fcmRequests = uniqueTokens.map(async (token) => {
       const fcmMessage = {
         message: {
           token: token,
@@ -240,7 +251,7 @@ serve(async (req) => {
         },
       };
 
-      return fetch(
+      const res = await fetch(
         `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
         {
           method: "POST",
@@ -250,14 +261,61 @@ serve(async (req) => {
           },
           body: JSON.stringify(fcmMessage),
         },
-      ).then((res) => res.json());
+      );
+      const body = await res.json();
+      return { token, ok: res.ok, status: res.status, body };
     });
 
     const results = await Promise.all(fcmRequests);
 
-    return new Response(JSON.stringify(results), {
-      headers: { "Content-Type": "application/json" },
-    });
+    // Clean up dead/unregistered FCM tokens automatically.
+    const deadTokens = results
+      .filter((r) => {
+        if (r.ok) return false;
+        const details = r.body?.error?.details ?? [];
+        const hasUnregistered = details.some(
+          (d: any) => d?.errorCode === "UNREGISTERED",
+        );
+        const msg = String(r.body?.error?.message ?? "").toLowerCase();
+        const isInvalidToken =
+          r.body?.error?.status === "INVALID_ARGUMENT" &&
+          msg.includes("registration token");
+        return hasUnregistered || isInvalidToken;
+      })
+      .map((r) => r.token);
+
+    if (deadTokens.length > 0) {
+      const ownersToUpdate = new Set<string>();
+      for (const deadToken of deadTokens) {
+        for (const ownerId of tokenOwners.get(deadToken) ?? []) {
+          ownersToUpdate.add(ownerId);
+        }
+      }
+      for (const ownerId of ownersToUpdate) {
+        const { data: userRow } = await supabase
+          .from("users")
+          .select("push_tokens")
+          .eq("id", ownerId)
+          .maybeSingle();
+        if (Array.isArray(userRow?.push_tokens)) {
+          const cleaned = userRow.push_tokens.filter(
+            (t: string) => !deadTokens.includes(t),
+          );
+          await supabase
+            .from("users")
+            .update({ push_tokens: cleaned })
+            .eq("id", ownerId);
+        }
+      }
+      console.log(`Cleaned up ${deadTokens.length} dead push token(s).`);
+    }
+
+    return new Response(
+      JSON.stringify(results.map((r) => r.body)),
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   } catch (error: any) {
     console.error("Transmission Failure:", error);
     return new Response(JSON.stringify({ error: error.message }), {

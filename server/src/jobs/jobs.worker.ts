@@ -8,23 +8,30 @@ import {
 import { type Job, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { APP_ENV, type AppEnv } from '../config/env.js';
+import { IngestionService } from '../ingestion/ingestion.service.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
-import { LOOP_JOBS_QUEUE, type PingJobData } from './jobs.types.js';
+import {
+  LOOP_JOBS_QUEUE,
+  type IngestProfileJobData,
+  type IngestTeamJobData,
+  type LoopJobData,
+  type PingJobData,
+} from './jobs.types.js';
 
 /**
- * BullMQ background worker.
- * Runs inside the same Node process on free Render hosting (ENABLE_WORKER=true),
- * and can be moved to a separate worker service later by toggling ENABLE_WORKER=false.
+ * BullMQ background worker handling ping, profile ingestion, and team indexing.
+ * Lives in IngestionModule (not JobsModule) to keep module dependencies acyclic.
  */
 @Injectable()
 export class JobsWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(JobsWorker.name);
   private workerConnection: Redis | null = null;
-  private worker: Worker<PingJobData> | null = null;
+  private worker: Worker<LoopJobData> | null = null;
 
   constructor(
     @Inject(APP_ENV) private readonly env: AppEnv,
     @Inject(SupabaseService) private readonly supabase: SupabaseService,
+    @Inject(IngestionService) private readonly ingestion: IngestionService,
   ) {}
 
   onModuleInit(): void {
@@ -41,7 +48,7 @@ export class JobsWorker implements OnModuleInit, OnModuleDestroy {
       this.logger.error(`Worker Redis error: ${error.message}`);
     });
 
-    this.worker = new Worker<PingJobData>(
+    this.worker = new Worker<LoopJobData>(
       LOOP_JOBS_QUEUE,
       async (job) => this.processJob(job),
       {
@@ -56,11 +63,10 @@ export class JobsWorker implements OnModuleInit, OnModuleDestroy {
 
     this.worker.on('failed', async (job, error) => {
       this.logger.error(
-        `Job ${job?.id ?? 'unknown'} failed: ${error.message}`,
+        `Job ${job?.id ?? 'unknown'} (${job?.name ?? 'unknown'}) failed: ${error.message}`,
       );
       if (job?.data.jobRecordId) {
-        const isFinalAttempt =
-          job.attemptsMade >= (job.opts.attempts ?? 1);
+        const isFinalAttempt = job.attemptsMade >= (job.opts.attempts ?? 1);
         if (isFinalAttempt) {
           await this.supabase.admin
             .from('jobs')
@@ -89,7 +95,7 @@ export class JobsWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async processJob(
-    job: Job<PingJobData>,
+    job: Job<LoopJobData>,
   ): Promise<Record<string, unknown>> {
     const attemptNumber = job.attemptsMade + 1;
 
@@ -102,28 +108,37 @@ export class JobsWorker implements OnModuleInit, OnModuleDestroy {
       })
       .eq('id', job.data.jobRecordId);
 
-    if (job.name === 'ping') {
-      // Simulate a small async unit of work to verify queue -> worker -> DB flow.
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+    let result: Record<string, unknown>;
 
-      const result = {
-        echo: job.data.message ?? 'pong',
+    if (job.name === 'ping') {
+      const data = job.data as PingJobData;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      result = {
+        echo: data.message ?? 'pong',
         processedAt: new Date().toISOString(),
         attempt: attemptNumber,
       };
-
-      await this.supabase.admin
-        .from('jobs')
-        .update({
-          status: 'completed',
-          attempts: attemptNumber,
-          result,
-        })
-        .eq('id', job.data.jobRecordId);
-
-      return result;
+    } else if (job.name === 'ingest_profile') {
+      const data = job.data as IngestProfileJobData;
+      const summary = await this.ingestion.ingestProfile(data);
+      result = { ...summary, attempt: attemptNumber };
+    } else if (job.name === 'ingest_team') {
+      const data = job.data as IngestTeamJobData;
+      const summary = await this.ingestion.ingestTeam(data.teamId);
+      result = { ...summary, attempt: attemptNumber };
+    } else {
+      throw new Error(`Unsupported job type: ${job.name}`);
     }
 
-    throw new Error(`Unsupported job type: ${job.name}`);
+    await this.supabase.admin
+      .from('jobs')
+      .update({
+        status: 'completed',
+        attempts: attemptNumber,
+        result,
+      })
+      .eq('id', job.data.jobRecordId);
+
+    return result;
   }
 }

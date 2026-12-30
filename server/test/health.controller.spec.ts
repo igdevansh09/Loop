@@ -22,6 +22,9 @@ const baseEnv: AppEnv = {
   REDIS_URL: 'redis://localhost:6379',
   QDRANT_URL: 'http://localhost:6333',
   CORS_ORIGINS: '',
+  GEMINI_TEXT_MODEL: 'gemini-3.5-flash-lite',
+  GEMINI_EMBEDDING_MODEL: 'gemini-embedding-2',
+  EMBEDDING_DIMENSIONS: 768,
 };
 
 describe('HealthController', () => {

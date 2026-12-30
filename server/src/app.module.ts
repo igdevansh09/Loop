@@ -1,12 +1,16 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AppConfigModule } from './config/config.module.js';
 import type { AppEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
+import { IngestionModule } from './ingestion/ingestion.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
+import { QdrantModule } from './qdrant/qdrant.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { SecurityModule } from './security/security.module.js';
 import { SupabaseModule } from './supabase/supabase.module.js';
 
 export function createAppModule(env: AppEnv) {
@@ -22,9 +26,13 @@ export function createAppModule(env: AppEnv) {
       ]),
       SupabaseModule,
       RedisModule,
+      QdrantModule,
+      AiModule,
+      SecurityModule,
       AuthModule,
       HealthModule,
       JobsModule,
+      IngestionModule,
     ],
     providers: [
       {
