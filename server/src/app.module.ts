@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AgentModule } from './agent/agent.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AppConfigModule } from './config/config.module.js';
@@ -9,6 +10,7 @@ import { HealthModule } from './health/health.module.js';
 import { IngestionModule } from './ingestion/ingestion.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { MatchingModule } from './matching/matching.module.js';
+import { McpModule } from './mcp/mcp.module.js';
 import { QdrantModule } from './qdrant/qdrant.module.js';
 import { RagModule } from './rag/rag.module.js';
 import { RedisModule } from './redis/redis.module.js';
@@ -37,6 +39,8 @@ export function createAppModule(env: AppEnv) {
       IngestionModule,
       MatchingModule,
       RagModule,
+      McpModule,
+      AgentModule,
     ],
     providers: [
       {

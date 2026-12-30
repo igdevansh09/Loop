@@ -13,6 +13,31 @@ export type DeveloperProfileAssessment = z.infer<
   typeof profileAssessmentSchema
 >;
 
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  thinkingTokens: number;
+  totalTokens: number;
+}
+
+export interface JsonWithUsage {
+  data: unknown;
+  usage: TokenUsage;
+}
+
+// Reference standard paid-tier rates for gemini-3.5-flash-lite (per 1M tokens).
+// Free tier costs $0; this estimates equivalent paid-tier cost for budgeting.
+const INPUT_USD_PER_1M = 0.3;
+const OUTPUT_USD_PER_1M = 2.5;
+
+export function estimateGenerationCostUsd(usage: TokenUsage): number {
+  const inputCost = (usage.promptTokens / 1_000_000) * INPUT_USD_PER_1M;
+  const outputCost =
+    ((usage.completionTokens + usage.thinkingTokens) / 1_000_000) *
+    OUTPUT_USD_PER_1M;
+  return Number((inputCost + outputCost).toFixed(6));
+}
+
 export class InvalidGeminiKeyError extends Error {
   constructor() {
     super('INVALID_CUSTOM_KEY');
@@ -130,10 +155,10 @@ export class GeminiService {
     return results;
   }
 
-  async generateJson(
+  async generateJsonWithUsage(
     prompt: string,
     apiKeyOverride?: string,
-  ): Promise<unknown> {
+  ): Promise<JsonWithUsage> {
     const ai = this.createClient(apiKeyOverride);
 
     const response = await this.withRetry('Gemini generateJson', () =>
@@ -147,11 +172,30 @@ export class GeminiService {
     );
 
     const rawText = response.text ?? '';
+    let data: unknown;
     try {
-      return JSON.parse(rawText);
+      data = JSON.parse(rawText);
     } catch {
       throw new Error('Gemini returned malformed JSON');
     }
+
+    const meta = response.usageMetadata;
+    const usage: TokenUsage = {
+      promptTokens: meta?.promptTokenCount ?? 0,
+      completionTokens: meta?.candidatesTokenCount ?? 0,
+      thinkingTokens: meta?.thoughtsTokenCount ?? 0,
+      totalTokens: meta?.totalTokenCount ?? 0,
+    };
+
+    return { data, usage };
+  }
+
+  async generateJson(
+    prompt: string,
+    apiKeyOverride?: string,
+  ): Promise<unknown> {
+    const { data } = await this.generateJsonWithUsage(prompt, apiKeyOverride);
+    return data;
   }
 
   get textModel(): string {
