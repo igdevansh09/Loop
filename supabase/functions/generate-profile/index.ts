@@ -121,6 +121,7 @@ serve(async (req) => {
     const githubToken = Deno.env.get("GITHUB_ACCESS_TOKEN");
     const headers: Record<string, string> = {
       Accept: "application/vnd.github.v3+json",
+      "User-Agent": "loop-edge-function",
     };
     if (githubToken) {
       headers.Authorization = `Bearer ${githubToken}`;
@@ -215,7 +216,7 @@ serve(async (req) => {
 
     const genAI = new GoogleGenerativeAI(geminiKey);
     const textModel = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       generationConfig: { responseMimeType: "application/json" },
     });
 
