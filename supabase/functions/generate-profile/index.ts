@@ -8,68 +8,137 @@ const corsHeaders = {
     "authorization, x-client-info, x-user-gemini-key, content-type",
 };
 
+const GITHUB_HANDLE_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/;
+
+function jsonResponse(body: Record<string, unknown>, status: number) {
+  return new Response(JSON.stringify(body), {
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    status,
+  });
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  try {
-    const { user_id, github_handle } = await req.json();
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405);
+  }
 
-    if (!user_id || !github_handle) {
-      throw new Error("Missing user_id or github_handle");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
+
+  let authenticatedUserId = "";
+  let claimedFreeTier = false;
+  let profilePersisted = false;
+
+  try {
+    // 1. Authenticate caller JWT and derive user identity from auth.getUser().
+    const authHeader = req.headers.get("authorization") ?? "";
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!bearerMatch) {
+      return jsonResponse({ error: "UNAUTHORIZED" }, 401);
     }
 
-    console.log(`Starting Scrape for: ${github_handle}`);
+    const {
+      data: { user },
+      error: authError,
+    } = await supabaseClient.auth.getUser(bearerMatch[1]);
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
+    if (authError || !user) {
+      return jsonResponse({ error: "UNAUTHORIZED" }, 401);
+    }
 
+    authenticatedUserId = user.id;
+
+    // 2. Parse optional body (kept backwards-compatible with published app).
+    const body = await req.json().catch(() => ({}));
+    if (body?.user_id && body.user_id !== authenticatedUserId) {
+      return jsonResponse({ error: "FORBIDDEN_USER_MISMATCH" }, 403);
+    }
+
+    // 3. Derive verified GitHub handle from DB / GitHub OAuth identity.
+    const { data: userRecord, error: userFetchError } = await supabaseClient
+      .from("users")
+      .select("github_handle")
+      .eq("id", authenticatedUserId)
+      .single();
+
+    if (userFetchError || !userRecord) {
+      return jsonResponse({ error: "USER_PROFILE_NOT_FOUND" }, 404);
+    }
+
+    const githubIdentity = user.identities?.find(
+      (identity) => identity.provider === "github",
+    );
+    const verifiedHandle =
+      (userRecord.github_handle as string | null) ??
+      (githubIdentity?.identity_data?.user_name as string | undefined) ??
+      (user.user_metadata?.user_name as string | undefined) ??
+      "";
+
+    if (!verifiedHandle || !GITHUB_HANDLE_REGEX.test(verifiedHandle)) {
+      return jsonResponse({ error: "INVALID_GITHUB_HANDLE" }, 400);
+    }
+
+    if (
+      body?.github_handle &&
+      String(body.github_handle).toLowerCase() !== verifiedHandle.toLowerCase()
+    ) {
+      return jsonResponse({ error: "FORBIDDEN_HANDLE_MISMATCH" }, 403);
+    }
+
+    console.log(`Starting Scrape for: ${verifiedHandle}`);
+
+    // 4. API key resolution + atomic free-tier claim (prevents parallel races).
     const userProvidedKey = req.headers.get("x-user-gemini-key");
     let geminiKey = "";
-    let isUsingFreeTier = false;
 
     if (userProvidedKey) {
       console.log("User provided their own API key.");
       geminiKey = userProvidedKey;
     } else {
-      console.log("No key provided. Checking free tier eligibility...");
-      const { data: userRecord, error: fetchError } = await supabaseClient
+      console.log("No key provided. Atomically claiming free tier slot...");
+      const { data: claimed, error: claimError } = await supabaseClient
         .from("users")
-        .select("free_profile_generated")
-        .eq("id", user_id)
-        .single();
+        .update({ free_profile_generated: true })
+        .eq("id", authenticatedUserId)
+        .eq("free_profile_generated", false)
+        .select("id")
+        .maybeSingle();
 
-      if (fetchError) throw new Error("Failed to verify user tier.");
+      if (claimError) throw new Error("Failed to verify user tier.");
 
-      if (userRecord.free_profile_generated === true) {
+      if (!claimed) {
         console.warn("User already exhausted free tier. Rejecting.");
-        return new Response(JSON.stringify({ error: "FREE_LIMIT_EXHAUSTED" }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 402, 
-        });
+        return jsonResponse({ error: "FREE_LIMIT_EXHAUSTED" }, 402);
       }
 
-      console.log("User is eligible for free tier. Using Server Key.");
+      claimedFreeTier = true;
       geminiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
-      isUsingFreeTier = true;
     }
 
     if (!geminiKey) throw new Error("No valid Gemini API Key found.");
 
     const githubToken = Deno.env.get("GITHUB_ACCESS_TOKEN");
-    const headers = {
-      Authorization: `Bearer ${githubToken}`,
+    const headers: Record<string, string> = {
       Accept: "application/vnd.github.v3+json",
     };
+    if (githubToken) {
+      headers.Authorization = `Bearer ${githubToken}`;
+    }
+
+    const encodedHandle = encodeURIComponent(verifiedHandle);
 
     const userRes = await fetch(
-      `https://api.github.com/users/${github_handle}`,
+      `https://api.github.com/users/${encodedHandle}`,
       { headers },
     );
-    if (!userRes.ok)
+    if (!userRes.ok) {
       throw new Error(`GitHub User API failed: ${userRes.statusText}`);
+    }
     const userData = await userRes.json();
 
     const developerStats = {
@@ -79,11 +148,12 @@ serve(async (req) => {
     };
 
     const reposRes = await fetch(
-      `https://api.github.com/users/${github_handle}/repos?sort=pushed&per_page=30`,
+      `https://api.github.com/users/${encodedHandle}/repos?sort=pushed&per_page=30`,
       { headers },
     );
-    if (!reposRes.ok)
+    if (!reposRes.ok) {
       throw new Error(`GitHub Repo API failed: ${reposRes.statusText}`);
+    }
     const rawRepos = await reposRes.json();
 
     const originalRepos = rawRepos.filter((repo: any) => !repo.fork);
@@ -111,14 +181,14 @@ serve(async (req) => {
       try {
         const langRes = await fetch(repo.languages_url, { headers });
         if (langRes.ok) languages = await langRes.json();
-      } catch (e) {
+      } catch (_e) {
         console.warn(`Failed to fetch languages for ${repo.name}`);
       }
 
       let readme = "NO_README_FOUND";
       try {
         const readmeRes = await fetch(
-          `https://api.github.com/repos/${github_handle}/${repo.name}/readme`,
+          `https://api.github.com/repos/${encodedHandle}/${encodeURIComponent(repo.name)}/readme`,
           { headers: { ...headers, Accept: "application/vnd.github.v3.raw" } },
         );
         if (readmeRes.ok) {
@@ -127,7 +197,7 @@ serve(async (req) => {
             rawReadme.substring(0, 800) +
             (rawReadme.length > 800 ? "...[TRUNCATED]" : "");
         }
-      } catch (e) {
+      } catch (_e) {
         console.warn(`Failed to fetch README for ${repo.name}`);
       }
 
@@ -198,14 +268,15 @@ serve(async (req) => {
       }
     }
 
-    if (!apiSuccess)
+    if (!apiSuccess) {
       throw new Error("Gemini API failed after maximum retries.");
+    }
 
     let parsedTruth;
     try {
       parsedTruth = JSON.parse(rawResponse);
       console.log("Successfully parsed AI Truth:", parsedTruth);
-    } catch (parseError) {
+    } catch (_parseError) {
       console.error("Failed to parse Gemini JSON:", rawResponse);
       throw new Error("AI returned malformed data. Execution halted.");
     }
@@ -219,7 +290,7 @@ serve(async (req) => {
     const embeddingResult = await embeddingModel.embedContent(textToEmbed);
     const profileVector = embeddingResult.embedding.values.slice(0, 768);
 
-    const updatePayload: any = {
+    const updatePayload = {
       raw_github_data: originalRepos.slice(0, 15).map((repo: any) => ({
         name: repo.name,
         description: repo.description,
@@ -232,34 +303,29 @@ serve(async (req) => {
       profile_embedding: profileVector,
     };
 
-    if (isUsingFreeTier) {
-      updatePayload.free_profile_generated = true;
-    }
-
     const { error: updateError } = await supabaseClient
       .from("users")
       .update(updatePayload)
-      .eq("id", user_id);
+      .eq("id", authenticatedUserId);
 
     if (updateError) throw updateError;
+    profilePersisted = true;
 
     console.log("Profile, Structured Data, and Vector successfully injected.");
 
-    return new Response(
-      JSON.stringify({ success: true, profile: parsedTruth }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      },
-    );
+    return jsonResponse({ success: true, profile: parsedTruth }, 200);
   } catch (error: any) {
     console.error("Scraper Error:", error.message);
 
-    const status = error.message === "INVALID_CUSTOM_KEY" ? 401 : 400;
+    // Release the claimed free-tier slot if generation failed before saving.
+    if (claimedFreeTier && !profilePersisted && authenticatedUserId) {
+      await supabaseClient
+        .from("users")
+        .update({ free_profile_generated: false })
+        .eq("id", authenticatedUserId);
+    }
 
-    return new Response(JSON.stringify({ error: error.message }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: status,
-    });
+    const status = error.message === "INVALID_CUSTOM_KEY" ? 401 : 400;
+    return jsonResponse({ error: error.message }, status);
   }
 });

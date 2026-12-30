@@ -2,6 +2,18 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { create, getNumericDate } from "https://deno.land/x/djwt@v2.9.1/mod.ts";
 
+function timingSafeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(a);
+  const bBytes = encoder.encode(b);
+  if (aBytes.length !== bBytes.length) return false;
+  let diff = 0;
+  for (let i = 0; i < aBytes.length; i++) {
+    diff |= aBytes[i] ^ bBytes[i];
+  }
+  return diff === 0;
+}
+
 async function getAccessToken(serviceAccountJsonStr: string) {
   const serviceAccount = JSON.parse(serviceAccountJsonStr);
 
@@ -52,9 +64,37 @@ async function getAccessToken(serviceAccountJsonStr: string) {
 }
 
 serve(async (req) => {
+  if (req.method !== "POST") {
+    return new Response("Method Not Allowed", { status: 405 });
+  }
+
+  const expectedSecret = Deno.env.get("WEBHOOK_SECRET");
+  if (!expectedSecret) {
+    console.error("WEBHOOK_SECRET is not configured.");
+    return new Response(JSON.stringify({ error: "Server misconfigured" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  const providedSecret = req.headers.get("x-webhook-secret") ?? "";
+  if (!providedSecret || !timingSafeEqual(providedSecret, expectedSecret)) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   try {
     const payload = await req.json();
-    const { type, table, record, old_record } = payload;
+    const { type, table, record, old_record } = payload ?? {};
+
+    if (!type || !table || !record || typeof record !== "object") {
+      return new Response(JSON.stringify({ error: "Invalid payload" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -69,8 +109,16 @@ serve(async (req) => {
     let tokens: string[] = [];
 
     if (table === "teams" && type === "INSERT") {
+      if (!record.id || !record.founder_id) {
+        return new Response(JSON.stringify({ error: "Missing team fields" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      const projectName = String(record.project_name ?? "UNTITLED").toUpperCase();
       pushTitle = "NEW MISSION AVAILABLE //";
-      pushBody = `A new project '${record.project_name.toUpperCase()}' was just launched in the Arena.`;
+      pushBody = `A new project '${projectName}' was just launched in the Arena.`;
       targetRoute = `/dossier?id=${record.id}`;
       channelId = "mission-channel";
       soundFile = "mission.mp3";
@@ -88,6 +136,13 @@ serve(async (req) => {
         });
       }
     } else if (table === "swipes") {
+      if (!record.team_id || !record.swiper_id) {
+        return new Response(JSON.stringify({ error: "Missing swipe fields" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
       let targetUserId = null;
 
       if (type === "INSERT" && record.status === "pending") {
@@ -105,7 +160,7 @@ serve(async (req) => {
 
         targetUserId = team?.founder_id;
         pushTitle = "INBOUND SIGNAL //";
-        pushBody = `@${profile?.github_handle || "Unknown"} applied to join ${team?.project_name?.toUpperCase()}.`;
+        pushBody = `@${profile?.github_handle || "Unknown"} applied to join ${(team?.project_name || "UNTITLED").toUpperCase()}.`;
         targetRoute = "/inbound";
         channelId = "inbound-channel";
         soundFile = "inbound.mp3";
@@ -118,15 +173,16 @@ serve(async (req) => {
 
         targetUserId = record.swiper_id;
         targetRoute = "/outbound";
+        const projectName = (team?.project_name || "UNTITLED").toUpperCase();
 
         if (record.status === "accepted") {
           pushTitle = "UPLINK SECURED //";
-          pushBody = `Your deployment to ${team?.project_name?.toUpperCase()} was APPROVED.`;
+          pushBody = `Your deployment to ${projectName} was APPROVED.`;
           channelId = "accepted-channel";
           soundFile = "accepted.mp3";
         } else if (record.status === "rejected") {
           pushTitle = "SIGNAL VOID //";
-          pushBody = `Your application to ${team?.project_name?.toUpperCase()} was DENIED.`;
+          pushBody = `Your application to ${projectName} was DENIED.`;
           channelId = "rejected-channel";
           soundFile = "rejected.mp3";
         } else {
@@ -147,6 +203,8 @@ serve(async (req) => {
           tokens.push(...userData.push_tokens);
         }
       }
+    } else {
+      return new Response("Event ignored", { status: 200 });
     }
 
     if (tokens.length === 0) {
@@ -204,6 +262,7 @@ serve(async (req) => {
     console.error("Transmission Failure:", error);
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
+      headers: { "Content-Type": "application/json" },
     });
   }
 });
