@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Keyboard,
   Platform,
   RefreshControl,
   ScrollView,
@@ -126,6 +127,7 @@ export default function ProfileScreen() {
   const [capacityInput, setCapacityInput] = useState("");
   const [isUpdatingCap, setIsUpdatingCap] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState("");
+  const apiKeyInputRef = useRef<TextInput>(null);
   const [isBurning, setIsBurning] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -202,6 +204,8 @@ export default function ProfileScreen() {
   };
 
   const handleSaveApiKey = async () => {
+    apiKeyInputRef.current?.blur();
+    Keyboard.dismiss();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (!apiKeyInput.trim()) {
       showAlert("INVALID KEY", "API Key cannot be empty.", "warning");
@@ -556,12 +560,15 @@ export default function ProfileScreen() {
 
           <View style={styles.burnRow}>
             <TextInput
+              ref={apiKeyInputRef}
               style={styles.burnInput}
               placeholder="AIzaSy..."
               placeholderTextColor="rgba(255, 255, 255, 0.3)"
               secureTextEntry={true}
               value={apiKeyInput}
               onChangeText={setApiKeyInput}
+              returnKeyType="done"
+              onSubmitEditing={handleSaveApiKey}
             />
             <TouchableOpacity
               style={[styles.burnButton, { backgroundColor: COLORS.primary }]}

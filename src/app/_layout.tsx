@@ -11,6 +11,7 @@ import { supabase } from "../lib/supabase";
 import { CustomAlert } from "../components/CustomAlert";
 import { useNetworkStore } from "../store/useNetworkStore";
 import { NetworkBanner } from "../components/NetworkBanner";
+import { UpdateToast } from "../components/UpdateToast";
 
 async function setupNotificationChannels() {
   if (Platform.OS === "android") {
@@ -129,6 +130,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <CustomAlert />
       <NetworkBanner />
+      <UpdateToast />
       <Stack
         screenOptions={{
           headerShown: false,
