@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { fetchMatchesWithFallback } from "../lib/backendClient";
 import { supabase } from "../lib/supabase";
 import { useNetworkStore } from "./useNetworkStore";
 import { useAlertStore } from "./useAlertStore";
@@ -46,13 +47,7 @@ export const useArenaStore = create<ArenaState>()(
 
         set({ isLoading: true });
         try {
-          const { data, error } = await supabase.rpc("match_teams_for_user", {
-            current_user_id: userId,
-            match_count: 10,
-          });
-
-          if (error) throw error;
-
+          const { data } = await fetchMatchesWithFallback(userId, 10);
           set({ teams: data || [] });
         } catch (err: any) {
           console.error("Match Fetch Error:", err.message);

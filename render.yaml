@@ -1,0 +1,53 @@
+# Optional free-tier Render Blueprint for Loop's NestJS API + BullMQ worker.
+# Free-tier limits (verify before deploying):
+#   - Web Service: 512 MB RAM, sleeps after 15 min idle (~50-60s cold start)
+#   - Key Value (Valkey/Redis): 25 MB RAM, ephemeral in-memory only
+#   - Qdrant Cloud Free Tier (external): card verification required; suspends after 1 week idle, deletes after 4
+services:
+  - type: web
+    name: loop-api
+    runtime: docker
+    plan: free
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ENABLE_WORKER
+        value: "true"
+      - key: GEMINI_TEXT_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-2
+      - key: EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: loop-redis
+          property: connectionString
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: GITHUB_ACCESS_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: BYOK_ENCRYPTION_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: keyvalue
+    name: loop-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
