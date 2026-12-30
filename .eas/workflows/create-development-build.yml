@@ -1,0 +1,12 @@
+name: Create Development Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_android_development:
+    name: Android Development Build
+    type: build
+    params:
+      platform: android
+      profile: development

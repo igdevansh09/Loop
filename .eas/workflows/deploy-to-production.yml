@@ -1,0 +1,23 @@
+name: Deploy to Production
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+jobs:
+  build_android_production:
+    name: Build Android Production
+    type: build
+    params:
+      platform: android
+      profile: production
+
+  submit_android_production:
+    name: Submit Android to Play Store
+    needs: [build_android_production]
+    type: submit
+    params:
+      build_id: ${{ needs.build_android_production.outputs.build_id }}
+      profile: production

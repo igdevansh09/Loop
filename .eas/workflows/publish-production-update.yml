@@ -1,0 +1,17 @@
+name: Publish Production Update
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        type: string
+        required: true
+        description: Update message for EAS dashboard
+
+jobs:
+  publish_production_update:
+    name: Publish Production OTA Update
+    type: update
+    params:
+      branch: production
+      message: ${{ inputs.message }}
