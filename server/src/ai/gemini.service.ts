@@ -130,12 +130,38 @@ export class GeminiService {
     return results;
   }
 
+  async generateJson(
+    prompt: string,
+    apiKeyOverride?: string,
+  ): Promise<unknown> {
+    const ai = this.createClient(apiKeyOverride);
+
+    const response = await this.withRetry('Gemini generateJson', () =>
+      ai.models.generateContent({
+        model: this.env.GEMINI_TEXT_MODEL,
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+        },
+      }),
+    );
+
+    const rawText = response.text ?? '';
+    try {
+      return JSON.parse(rawText);
+    } catch {
+      throw new Error('Gemini returned malformed JSON');
+    }
+  }
+
+  get textModel(): string {
+    return this.env.GEMINI_TEXT_MODEL;
+  }
+
   async generateDeveloperProfile(
     evidence: Record<string, unknown>,
     apiKeyOverride?: string,
   ): Promise<DeveloperProfileAssessment> {
-    const ai = this.createClient(apiKeyOverride);
-
     const prompt = [
       'You are a blunt, highly technical engineering reviewer evaluating a developer for a hackathon team-matching app.',
       'Judge strictly from the provided GitHub stats, languages byte breakdown, README snippets, and repo metadata.',
@@ -152,24 +178,7 @@ export class GeminiService {
       '}',
     ].join('\n');
 
-    const response = await this.withRetry('Gemini generateProfile', () =>
-      ai.models.generateContent({
-        model: this.env.GEMINI_TEXT_MODEL,
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-        },
-      }),
-    );
-
-    const rawText = response.text ?? '';
-    let parsedJson: unknown;
-    try {
-      parsedJson = JSON.parse(rawText);
-    } catch {
-      throw new Error('Gemini returned malformed JSON for developer profile');
-    }
-
+    const parsedJson = await this.generateJson(prompt, apiKeyOverride);
     return profileAssessmentSchema.parse(parsedJson);
   }
 }

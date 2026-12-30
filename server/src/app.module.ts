@@ -10,6 +10,7 @@ import { IngestionModule } from './ingestion/ingestion.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { MatchingModule } from './matching/matching.module.js';
 import { QdrantModule } from './qdrant/qdrant.module.js';
+import { RagModule } from './rag/rag.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { SecurityModule } from './security/security.module.js';
 import { SupabaseModule } from './supabase/supabase.module.js';
@@ -35,6 +36,7 @@ export function createAppModule(env: AppEnv) {
       JobsModule,
       IngestionModule,
       MatchingModule,
+      RagModule,
     ],
     providers: [
       {
