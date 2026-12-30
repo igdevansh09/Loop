@@ -13,7 +13,8 @@ import { SupabaseService } from '../supabase/supabase.service.js';
 import { chunkText } from './chunker.js';
 import { GitHubService } from './github.service.js';
 
-const MAX_CHUNKS_PER_USER = 50;
+const MAX_CHUNKS_PER_REPO = 18;
+const MAX_CHUNKS_PER_FILE = 4;
 
 export interface IngestProfileResult {
   githubHandle: string;
@@ -81,8 +82,6 @@ export class IngestionService {
       const flagshipAnalysis: Array<Record<string, unknown>> = [];
 
       for (const repo of topRepos) {
-        if (totalChunksIndexed >= MAX_CHUNKS_PER_USER) break;
-
         const commitSha = await this.github.getHeadCommitSha(
           githubHandle,
           repo.name,
@@ -119,12 +118,11 @@ export class IngestionService {
         }> = [];
 
         for (const file of bundle.files) {
-          const remaining =
-            MAX_CHUNKS_PER_USER - totalChunksIndexed - pendingChunks.length;
+          const remaining = MAX_CHUNKS_PER_REPO - pendingChunks.length;
           if (remaining <= 0) break;
 
           const fileChunks = chunkText(file.content, {
-            maxChunks: Math.min(6, remaining),
+            maxChunks: Math.min(MAX_CHUNKS_PER_FILE, remaining),
           });
           for (const chunk of fileChunks) {
             pendingChunks.push({
@@ -193,7 +191,13 @@ export class IngestionService {
       }
 
       let profileUpdated = false;
-      if (flagshipAnalysis.length > 0 || force) {
+      // Only rewrite the developer assessment when we analyzed the full top-repo
+      // set (or force=true), so a single-repo incremental update never wipes
+      // context from unchanged flagship repos.
+      if (
+        flagshipAnalysis.length > 0 &&
+        (flagshipAnalysis.length === topRepos.length || force)
+      ) {
         const assessment = await this.gemini.generateDeveloperProfile(
           {
             overall_stats: stats,

@@ -73,7 +73,10 @@ export class GeminiService {
         if (!retryable || attempt === 2) {
           throw error;
         }
-        const delayMs = 1000 * Math.pow(2, attempt);
+        // Respect Google's RetryInfo delay hint on 429s when provided (capped at 30s).
+        const retryMatch = message.match(/"retryDelay"\s*:\s*"(\d+)s"/i);
+        const hintedMs = retryMatch ? Math.min(Number(retryMatch[1]) * 1000, 30_000) : 0;
+        const delayMs = Math.max(hintedMs, 1000 * Math.pow(2, attempt));
         this.logger.warn(
           `${label} transient error (attempt ${attempt + 1}/3); retrying in ${delayMs}ms`,
         );
