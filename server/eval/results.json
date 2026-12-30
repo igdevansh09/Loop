@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-12-30T16:01:25.211Z",
+  "counts": {
+    "developers": 10,
+    "teams": 12,
+    "labeledPairs": 51
+  },
+  "summary": [
+    {
+      "strategy": "baseline_embed001_cosine",
+      "precisionAt5Any": 0.64,
+      "precisionAt3Strong": 0.433,
+      "ndcgAt5": 0.945,
+      "mrrStrong": 1,
+      "hitRateAt1Strong": 1,
+      "p50LatencyMs": 0.02,
+      "p95LatencyMs": 0.49
+    },
+    {
+      "strategy": "qdrant_dense_embed2",
+      "precisionAt5Any": 0.64,
+      "precisionAt3Strong": 0.433,
+      "ndcgAt5": 0.935,
+      "mrrStrong": 0.95,
+      "hitRateAt1Strong": 0.9,
+      "p50LatencyMs": 5.92,
+      "p95LatencyMs": 84
+    },
+    {
+      "strategy": "qdrant_hybrid_rrf",
+      "precisionAt5Any": 0.62,
+      "precisionAt3Strong": 0.433,
+      "ndcgAt5": 0.925,
+      "mrrStrong": 0.95,
+      "hitRateAt1Strong": 0.9,
+      "p50LatencyMs": 5.7,
+      "p95LatencyMs": 19.14
+    },
+    {
+      "strategy": "qdrant_hybrid_skill_rerank",
+      "precisionAt5Any": 0.64,
+      "precisionAt3Strong": 0.433,
+      "ndcgAt5": 0.963,
+      "mrrStrong": 1,
+      "hitRateAt1Strong": 1,
+      "p50LatencyMs": 0.07,
+      "p95LatencyMs": 0.39
+    }
+  ]
+}

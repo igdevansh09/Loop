@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "qdrant:rebuild": "tsx scripts/rebuild-qdrant.ts"
+    "qdrant:rebuild": "tsx scripts/rebuild-qdrant.ts",
+    "eval:matching": "tsx scripts/eval-matching.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

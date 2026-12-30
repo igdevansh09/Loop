@@ -8,6 +8,7 @@ import type { AppEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { IngestionModule } from './ingestion/ingestion.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
+import { MatchingModule } from './matching/matching.module.js';
 import { QdrantModule } from './qdrant/qdrant.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { SecurityModule } from './security/security.module.js';
@@ -33,6 +34,7 @@ export function createAppModule(env: AppEnv) {
       HealthModule,
       JobsModule,
       IngestionModule,
+      MatchingModule,
     ],
     providers: [
       {
