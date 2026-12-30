@@ -49,9 +49,10 @@ This is not just a UI project, it demonstrates **scalable architecture, real-tim
 
 ### ⚡ Edge Functions
 
-- `analyze-signal` → processes user interactions
-- `generate-profile` → builds AI-enhanced profiles
-- Runs on Supabase Edge (Deno)
+- `generate-profile` → builds AI-enhanced developer profiles and embeddings from GitHub repos
+- `analyze-signal` → embeds team descriptions and required skills for matching
+- `push-notification` → sends FCM push notifications for new teams and swipe events
+- Runs on Supabase Edge Functions (Deno)
 
 ### 🧠 State Management
 
@@ -132,45 +133,58 @@ git clone https://github.com/igdevansh09/loop.git
 cd loop
 ```
 
-### 2\. Install dependencies
+### 2. Install dependencies
 
-Bash
-
-```
+```bash
 npm install
-
 ```
 
-### 3\. Environment Setup
+### 3. Environment Setup
 
-Create a `.env` file in the root directory with your Supabase credentials:
+Secrets are split by where they run so server keys are never exposed in the mobile app bundle.
 
-Code snippet
+**Mobile app (`.env`):**
 
-```
+Copy `.env.example` to `.env` and fill in your public Supabase client values:
+
+```env
 EXPO_PUBLIC_SUPABASE_URL=your_supabase_project_url
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-
 ```
 
-### 4\. Deploy Edge Functions (Optional)
+> Do not put `GEMINI_API_KEY`, `GITHUB_ACCESS_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, or `WEBHOOK_SECRET` in the root `.env` — any `EXPO_PUBLIC_*` variable is meant for client code only.
 
-Bash
+**Supabase Edge Function secrets:**
 
+Set these server-side via the Supabase Dashboard or CLI:
+
+```bash
+npx supabase secrets set GEMINI_API_KEY=...
+npx supabase secrets set GITHUB_ACCESS_TOKEN=...
+npx supabase secrets set FIREBASE_SERVICE_ACCOUNT=...
+npx supabase secrets set WEBHOOK_SECRET=...
 ```
-supabase functions deploy analyze-signal
-supabase functions deploy generate-profile
-supabase functions deploy push-notification
 
+**Supabase Vault (for DB webhook triggers):**
+
+Store the same webhook secret in Supabase Vault so database triggers can call `push-notification` and `analyze-signal` without hardcoded JWTs:
+
+```sql
+SELECT vault.create_secret('<your_random_webhook_secret>', 'webhook_secret');
 ```
 
-### 5\. Run the App
+### 4. Deploy Edge Functions (Optional)
 
-Bash
-
+```bash
+npx supabase functions deploy analyze-signal
+npx supabase functions deploy generate-profile
+npx supabase functions deploy push-notification
 ```
+
+### 5. Run the App
+
+```bash
 npx expo start
-
 ```
 
 Scan the QR code with the Expo Go app on your physical device, or press `a` to run on an Android emulator / `i` for iOS simulator.
@@ -179,38 +193,36 @@ Scan the QR code with the Expo Go app on your physical device, or press `a` to r
 
 ## 🗂️ Project Structure
 
-Plaintext
-
-```
+```text
 loop/
 ├── src/
-│   │   ├── (auth)/           # Authentication screens
-│   ���── app/              # Expo Router navigation
-│   │   ├── (drawer)/         # Sidebar & main application shell
-│   │   │   ├── (tabs)/       # Tabbed navigation (Arena, Inbound, Profile)
-│   │   │   └── command-center.tsx # Mission & capacity management
-│   │   │   └── outbound.tsx  # For outbound requests
-│   │   │   └── create.tsx    # For project creation
-│   │   ├── dossier.tsx       # Detailed profile view (Modal)
-│   │   ├── onboarding.tsx    # User initialization flow
-│   │   └── index.tsx         # App entry point
-│   ├── components/           # Reusable UI (SwiperCard, InboundCard, Dossier)
-│   ├── constants/            # Theming and app constants
-│   ├── lib/                  # Core libraries (Supabase client init)
-│   └── store/                # Zustand global state slices
+│   ├── app/              # Expo Router navigation
+│   │   ├── (auth)/       # Authentication screens
+│   │   ├── (drawer)/     # Sidebar & main application shell
+│   │   │   ├── (tabs)/   # Tabbed navigation (Arena, Inbound, Profile)
+│   │   │   ├── command-center.tsx # Mission & capacity management
+│   │   │   ├── outbound.tsx       # Outbound requests
+│   │   │   └── create.tsx         # Project creation
+│   │   ├── dossier.tsx   # Detailed team view (Modal)
+│   │   ├── onboarding.tsx # User initialization flow
+│   │   └── index.tsx     # App entry point
+│   ├── components/       # Reusable UI (SwiperCard, InboundCard, etc.)
+│   ├── constants/        # Theming and app constants
+│   ├── lib/              # Core libraries (Supabase client init)
+│   └── store/            # Zustand global state slices
 ├── supabase/
-│   ├── functions/            # Deno Edge Functions
+│   ├── functions/        # Deno Edge Functions
 │   │   ├── analyze-signal/
 │   │   ├── generate-profile/
 │   │   └── push-notification/
-└── assets/                   # Images, fonts, and icons
-
+│   └── migrations/       # Version-controlled SQL schema and policies
+└── assets/               # Images, fonts, and icons
 ```
 
 ---
 
 <div align="center">
 
-<i>Developed with ❤️ by <a href="https://www.google.com/search?q=https://github.com/igdevansh09">Devansh Gupta</a></i>
+<i>Developed with ❤️ by <a href="https://github.com/igdevansh09">Devansh Gupta</a></i>
 
 </div>
