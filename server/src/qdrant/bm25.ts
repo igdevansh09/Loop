@@ -13,10 +13,6 @@ const STOPWORDS = new Set([
   'from', 'type', 'interface', 'void', 'new', 'this', 'else', 'try', 'catch',
 ]);
 
-/**
- * Deterministic 32-bit FNV-1a hash mapping any token to a non-negative uint32
- * sparse vector index (no shared vocabulary table required).
- */
 function hashToken(token: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < token.length; i++) {
@@ -26,14 +22,8 @@ function hashToken(token: string): number {
   return hash >>> 0;
 }
 
-/**
- * Code-aware tokenizer: splits camelCase ("matchTeams" -> "match", "teams"),
- * snake_case, kebab-case, paths, and punctuation, while keeping useful tech
- * tokens (e.g. "nestjs", "bullmq", "qdrant", "pgvector", "c++", "next").
- */
 export function tokenizeCodeAndText(text: string): string[] {
   const expanded = text
-    // Split camelCase / PascalCase boundaries.
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .toLowerCase();
@@ -48,13 +38,7 @@ export function tokenizeCodeAndText(text: string): string[] {
   });
 }
 
-/**
- * Builds a BM25-style term-frequency sparse vector for Qdrant.
- * Qdrant's collection-level `modifier: "idf"` multiplies these weights by
- * dynamic corpus-wide IDF, giving full hybrid BM25 without a Python sidecar.
- *
- * Uses standard BM25 TF saturation: (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl/avgdl))
- */
+// BM25 TF weights; Qdrant's modifier: "idf" handles corpus-wide IDF server-side.
 export function buildBm25SparseVector(
   text: string,
   options: { k1?: number; b?: number; avgDocLength?: number } = {},

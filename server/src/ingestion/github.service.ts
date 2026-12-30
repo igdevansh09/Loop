@@ -44,10 +44,6 @@ const MAX_FILE_BYTES = 50_000;
 const MAX_FILES_PER_REPO = 10;
 const ETAG_TTL_SECONDS = 3600 * 24; // 24 hours
 
-/**
- * Fetches public GitHub repo data with Redis ETag caching (HTTP 304 responses
- * do not consume GitHub's primary rate limit quota).
- */
 @Injectable()
 export class GitHubService {
   private readonly logger = new Logger(GitHubService.name);
@@ -85,7 +81,6 @@ export class GitHubService {
       if (cachedBody) {
         return JSON.parse(cachedBody) as T;
       }
-      // Cache evicted between check and hit — re-fetch without ETag.
       const fresh = await fetch(url, { headers: this.buildHeaders() });
       if (!fresh.ok) {
         throw new Error(`GitHub API error (${fresh.status}) on ${url}`);
@@ -226,7 +221,6 @@ export class GitHubService {
         if (!res.ok) continue;
 
         const rawText = await res.text();
-        // Skip binary-looking content that slipped past extension checks.
         if (rawText.includes('\0')) continue;
 
         const cleaned = redactSecrets(rawText);

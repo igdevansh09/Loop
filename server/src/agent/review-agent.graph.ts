@@ -59,19 +59,6 @@ export interface ReviewAgentDeps {
   gemini: GeminiService;
 }
 
-/**
- * Builds the controlled, traced LangGraph.js application review agent.
- *
- * Graph topology:
- *   START -> load_team -> plan_skill_queries -> gather_evidence (loop, bounded by maxToolCalls)
- *         -> synthesize_review -> verify_citations -> END
- *
- * Guarantees:
- *   - Read-only tools only (never accepts or rejects an applicant).
- *   - Hard MAX_TOOL_CALLS limit enforced by conditional edge.
- *   - Every node appends a structured trace span.
- *   - Every claim passes Phase 4's deterministic citation guardrail.
- */
 export function buildReviewAgentGraph(deps: ReviewAgentDeps) {
   const span = (
     step: number,

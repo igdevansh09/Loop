@@ -8,15 +8,6 @@ import { QdrantService } from '../src/qdrant/qdrant.service.js';
 import { ByokVaultService } from '../src/security/byok-vault.service.js';
 import { SupabaseService } from '../src/supabase/supabase.service.js';
 
-/**
- * Rebuilds Qdrant collections (`teams` and `code_chunks`) from Supabase.
- * Needed because Qdrant Cloud free tier suspends after 1 week idle and deletes
- * clusters after 4 weeks idle.
- *
- * Usage (from server/):
- *   npm run qdrant:rebuild           # rebuild all teams + developers
- *   npm run qdrant:rebuild -- teams  # rebuild teams only
- */
 async function main() {
   try {
     process.loadEnvFile();

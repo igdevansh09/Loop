@@ -14,12 +14,7 @@ export interface McpCallerContext {
   supabaseAnonKey?: string;
 }
 
-/**
- * Builds an MCP v2 (`@modelcontextprotocol/server`) server bound to a single
- * authenticated caller. None of the 3 tools accept a caller/user/founder ID
- * argument — identity comes strictly from `context.callerId` (auth token).
- * All tools are marked read-only with destructiveHint: false.
- */
+// Bind callerId server-side from the verified JWT; no tool accepts user/founder ID args.
 export function createLoopMcpServer(
   tools: LoopToolsService,
   context: McpCallerContext,

@@ -35,7 +35,6 @@ serve(async (req) => {
   let profilePersisted = false;
 
   try {
-    // 1. Authenticate caller JWT and derive user identity from auth.getUser().
     const authHeader = req.headers.get("authorization") ?? "";
     const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
     if (!bearerMatch) {
@@ -53,13 +52,11 @@ serve(async (req) => {
 
     authenticatedUserId = user.id;
 
-    // 2. Parse optional body (kept backwards-compatible with published app).
     const body = await req.json().catch(() => ({}));
     if (body?.user_id && body.user_id !== authenticatedUserId) {
       return jsonResponse({ error: "FORBIDDEN_USER_MISMATCH" }, 403);
     }
 
-    // 3. Derive verified GitHub handle from DB / GitHub OAuth identity.
     const { data: userRecord, error: userFetchError } = await supabaseClient
       .from("users")
       .select("github_handle")
@@ -92,7 +89,6 @@ serve(async (req) => {
 
     console.log(`Starting Scrape for: ${verifiedHandle}`);
 
-    // 4. API key resolution + atomic free-tier claim (prevents parallel races).
     const userProvidedKey = req.headers.get("x-user-gemini-key");
     let geminiKey = "";
 
@@ -317,7 +313,7 @@ serve(async (req) => {
   } catch (error: any) {
     console.error("Scraper Error:", error.message);
 
-    // Release the claimed free-tier slot if generation failed before saving.
+    // Release claimed free-tier slot if generation fails before persisting.
     if (claimedFreeTier && !profilePersisted && authenticatedUserId) {
       await supabaseClient
         .from("users")

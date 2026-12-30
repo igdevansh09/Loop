@@ -40,10 +40,6 @@ export function buildUserQueryText(profile: {
     .trim();
 }
 
-/**
- * Deterministic token-aware overlap between team required_skills and a
- * developer's primary stack. Returns [0, 1].
- */
 export function computeSkillOverlap(
   requiredSkills: string,
   userStack: string,
@@ -74,14 +70,6 @@ export function computeSkillOverlap(
   return hits / req.length;
 }
 
-/**
- * Hybrid team matching using Qdrant (`dense` + `bm25` fused via RRF),
- * preserving every filter from Supabase's `match_teams_for_user`:
- *   1. is_active = true
- *   2. founder_id != userId
- *   3. team_id NOT IN already-swiped team IDs
- * Falls back to Supabase `match_teams_for_user` (pgvector) if Qdrant is down.
- */
 @Injectable()
 export class MatchingService {
   private readonly logger = new Logger(MatchingService.name);
@@ -200,7 +188,7 @@ export class MatchingService {
     callerJwt?: string,
     supabaseAnonKey?: string,
   ): Promise<MatchedTeam[]> {
-    // Forward the caller's JWT when available so Phase 0's auth.uid() guard passes.
+    // Forward caller JWT so match_teams_for_user's auth.uid() check passes.
     if (callerJwt && supabaseAnonKey) {
       const userClient = createClient(this.env.SUPABASE_URL, supabaseAnonKey, {
         auth: { persistSession: false, autoRefreshToken: false },

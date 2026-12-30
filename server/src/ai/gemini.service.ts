@@ -25,8 +25,7 @@ export interface JsonWithUsage {
   usage: TokenUsage;
 }
 
-// Reference standard paid-tier rates for gemini-3.5-flash-lite (per 1M tokens).
-// Free tier costs $0; this estimates equivalent paid-tier cost for budgeting.
+// Standard paid-tier reference rates for gemini-3.5-flash-lite ($/1M tokens).
 const INPUT_USD_PER_1M = 0.3;
 const OUTPUT_USD_PER_1M = 2.5;
 
@@ -45,11 +44,7 @@ export class InvalidGeminiKeyError extends Error {
   }
 }
 
-/**
- * L2-normalizes a vector to unit length.
- * Required when truncating Matryoshka embeddings (like gemini-embedding-2 at
- * outputDimensionality=768) so cosine similarity behaves accurately.
- */
+// Normalize unit length after Matryoshka truncation (3072 -> 768) for cosine similarity.
 export function l2Normalize(vector: number[]): number[] {
   let sumSq = 0;
   for (const v of vector) sumSq += v * v;
@@ -58,9 +53,6 @@ export function l2Normalize(vector: number[]): number[] {
   return vector.map((v) => v / norm);
 }
 
-/**
- * Wraps the current `@google/genai` SDK (replaces legacy `@google/generative-ai`).
- */
 @Injectable()
 export class GeminiService {
   private readonly logger = new Logger(GeminiService.name);
@@ -98,7 +90,7 @@ export class GeminiService {
         if (!retryable || attempt === 2) {
           throw error;
         }
-        // Respect Google's RetryInfo delay hint on 429s when provided (capped at 30s).
+        // Respect Google's RetryInfo hint on 429s when provided (capped at 30s).
         const retryMatch = message.match(/"retryDelay"\s*:\s*"(\d+)s"/i);
         const hintedMs = retryMatch ? Math.min(Number(retryMatch[1]) * 1000, 30_000) : 0;
         const delayMs = Math.max(hintedMs, 1000 * Math.pow(2, attempt));
@@ -111,12 +103,7 @@ export class GeminiService {
     throw lastError;
   }
 
-  /**
-   * Generates ONE L2-normalized embedding per input string using gemini-embedding-2.
-   * IMPORTANT: gemini-embedding-2 requires each string wrapped as its own Content
-   * object `{ parts: [{ text }] }` — passing a raw string[] merges all inputs
-   * into a single embedding!
-   */
+  // Wrap each text as its own Content object; gemini-embedding-2 merges a raw string[].
   async embedBatch(
     texts: string[],
     apiKeyOverride?: string,

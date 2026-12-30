@@ -6,7 +6,6 @@ import { loadEnv } from './config/env.js';
 
 function tryLoadDotEnv(): void {
   try {
-    // Node 22/24 built-in .env loader (no extra dependency needed).
     process.loadEnvFile();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
@@ -32,7 +31,6 @@ async function bootstrap(): Promise<void> {
     credentials: true,
   });
 
-  // Ensures BullMQ worker & Redis connections close cleanly on SIGTERM/SIGINT.
   app.enableShutdownHooks();
 
   await app.listen(env.PORT);

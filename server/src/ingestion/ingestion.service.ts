@@ -66,7 +66,6 @@ export class IngestionService {
       const { stats, repos } = await this.github.fetchUserOverview(githubHandle);
       const topRepos = this.github.pickTopRepos(repos, 3);
 
-      // Load previously indexed commit SHAs so unchanged repos skip embedding.
       const { data: prevStates } = await this.supabase.admin
         .from('repo_ingestion_state')
         .select('repo, commit_sha')
@@ -169,7 +168,6 @@ export class IngestionService {
           );
 
           await this.qdrant.upsertCodeChunks(points);
-          // Remove stale chunks from earlier commits (handles deleted/renamed files).
           await this.qdrant.deleteRepoChunksExceptCommit(
             userId,
             repo.name,
@@ -191,9 +189,7 @@ export class IngestionService {
       }
 
       let profileUpdated = false;
-      // Only rewrite the developer assessment when we analyzed the full top-repo
-      // set (or force=true), so a single-repo incremental update never wipes
-      // context from unchanged flagship repos.
+      // Skip rewriting the profile on partial incremental runs so unchanged repos stay represented.
       if (
         flagshipAnalysis.length > 0 &&
         (flagshipAnalysis.length === topRepos.length || force)
@@ -310,10 +306,6 @@ export class IngestionService {
     return { teamId: team.id as string, indexed: true };
   }
 
-  /**
-   * Deletes a user's vectors from Qdrant and then removes their auth account
-   * (Postgres ON DELETE CASCADE cleans up public.users, teams, swipes, jobs).
-   */
   async deleteUserAndVectors(userId: string): Promise<void> {
     await this.qdrant.deleteUserVectors(userId);
     const { error } = await this.supabase.admin.auth.admin.deleteUser(userId);

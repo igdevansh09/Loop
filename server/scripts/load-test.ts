@@ -83,7 +83,6 @@ async function main() {
     '',
   );
 
-  // Batch 1: 50 requests under the 60/min global ThrottlerGuard limit (pure throughput & latency).
   const underLimit = await runBatch(
     'health_under_rate_limit',
     `${baseUrl}/health`,
@@ -91,7 +90,6 @@ async function main() {
     10,
   );
 
-  // Batch 2: 25 additional immediate requests (proves global 60/min ThrottlerGuard returns HTTP 429).
   const overLimit = await runBatch(
     'health_rate_limit_burst',
     `${baseUrl}/health`,

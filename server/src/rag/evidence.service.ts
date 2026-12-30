@@ -7,11 +7,6 @@ import {
 } from '../qdrant/qdrant.service.js';
 import type { EvidenceChunk, SkillEvidenceGroup } from './citation-guard.js';
 
-/**
- * Retrieves applicant-scoped code chunks from Qdrant using hybrid search
- * (`dense` + `bm25` fused via RRF).
- * Every query is strictly filtered by `user_id == applicantId`.
- */
 @Injectable()
 export class EvidenceService {
   constructor(

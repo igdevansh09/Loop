@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export interface EvidenceChunk {
-  citation: string; // e.g. "Loop/src/jobs/jobs.service.ts"
+  citation: string;
   repo: string;
   path: string;
   commitSha: string;
@@ -43,10 +43,7 @@ export interface VerifiedApplicationReview extends RawApplicationReview {
   guardrailStats: GuardrailStats;
 }
 
-/**
- * Neutralizes closing/opening delimiter tags inside untrusted repository text
- * so a malicious README cannot break out of `<untrusted_code_evidence>`.
- */
+// Neutralize closing tags so repo text cannot break out of <untrusted_code_evidence>.
 export function escapeUntrustedEvidence(text: string): string {
   return text
     .replace(/<\/?\s*untrusted_code_evidence[^>]*>/gi, '[ESCAPED_DELIMITER]')
@@ -111,10 +108,6 @@ export function buildGroundedReviewPrompt(params: {
   ].join('\n');
 }
 
-/**
- * Deterministic post-LLM citation guardrail.
- * Guarantees NO hallucinated file path or uncited positive claim reaches the founder.
- */
 export function verifyAndSanitizeReview(
   raw: RawApplicationReview,
   requiredSkills: string[],
@@ -160,7 +153,6 @@ export function verifyAndSanitizeReview(
     }
 
     if (item.status !== 'no_evidence' && validCitations.length === 0) {
-      // Positive claim with zero verified retrieved citations -> force downgrade.
       claimsDowngradedToNoEvidence++;
       sanitizedBySkill.set(key, {
         skill: canonicalSkill,
@@ -185,7 +177,6 @@ export function verifyAndSanitizeReview(
     }
   }
 
-  // Ensure every required skill is present in the final review.
   const finalSkills = requiredSkills.map((skill) => {
     const key = skill.toLowerCase().trim();
     const existing = sanitizedBySkill.get(key);
@@ -200,7 +191,6 @@ export function verifyAndSanitizeReview(
     };
   });
 
-  // Derive gaps deterministically from unverified/no_evidence skills too.
   const gapSet = new Set(raw.gaps.map((g) => g.trim()).filter(Boolean));
   for (const s of finalSkills) {
     if (s.status === 'no_evidence') {

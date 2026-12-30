@@ -9,11 +9,6 @@ import { APP_ENV, type AppEnv } from '../config/env.js';
 
 export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
 
-/**
- * Shared fail-fast Redis connection for API producers and health checks.
- * Workers create their own connection with maxRetriesPerRequest: null because
- * BullMQ workers use blocking commands that must survive temporary disconnects.
- */
 @Global()
 @Module({
   providers: [
@@ -25,7 +20,6 @@ export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
           maxRetriesPerRequest: 2,
           lazyConnect: true,
         });
-        // Prevent unhandled error events from crashing the process before /health reports down.
         client.on('error', () => undefined);
         return client;
       },

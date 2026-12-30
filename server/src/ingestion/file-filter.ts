@@ -74,7 +74,6 @@ export function shouldSkipRepoPath(filePath: string): boolean {
     return true;
   }
 
-  // Block any .env file except explicit templates.
   if (
     (baseName === '.env' || baseName.startsWith('.env.')) &&
     !baseName.endsWith('.example') &&
@@ -140,9 +139,6 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}/g, '[REDACTED_JWT]'],
 ];
 
-/**
- * Scrubs common secret patterns from source/README text before chunking or embedding.
- */
 export function redactSecrets(text: string): string {
   let cleaned = text;
   for (const [pattern, replacement] of SECRET_PATTERNS) {
@@ -151,10 +147,6 @@ export function redactSecrets(text: string): string {
   return cleaned;
 }
 
-/**
- * Ranks candidate source files so we embed the highest-signal code first
- * within free-tier API budgets (entry points, src/, api/, controllers, services).
- */
 export function scoreSourceFilePriority(filePath: string): number {
   const lower = filePath.toLowerCase();
   let score = 0;

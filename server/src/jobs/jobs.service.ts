@@ -19,10 +19,6 @@ import {
   type LoopJobData,
 } from './jobs.types.js';
 
-/**
- * Coordinates durable DB job rows (Supabase) with fast async execution (BullMQ).
- * Flow: insert 'queued' row -> enqueue BullMQ job using the same UUID -> return 202.
- */
 @Injectable()
 export class JobsService implements OnModuleDestroy {
   private readonly logger = new Logger(JobsService.name);
@@ -80,7 +76,6 @@ export class JobsService implements OnModuleDestroy {
       }
 
       await this.queue.add(params.type, params.buildJobData(row.id), {
-        // Using the Supabase UUID as BullMQ jobId prevents duplicate queuing.
         jobId: row.id,
       });
 
@@ -133,7 +128,6 @@ export class JobsService implements OnModuleDestroy {
     return this.createAndEnqueue({
       userId: params.userId,
       type: 'ingest_profile',
-      // Never store API keys in payload — only a boolean flag!
       payload: {
         githubHandle: params.githubHandle,
         hasByokKey: params.hasByokKey,
@@ -182,7 +176,7 @@ export class JobsService implements OnModuleDestroy {
     }
 
     if (!row) {
-      // Return 404 for both missing jobs and jobs owned by someone else.
+      // Return 404 for both missing and unowned jobs to avoid ID enumeration.
       throw new NotFoundException('Job not found');
     }
 

@@ -10,10 +10,6 @@ interface DependencyCheck {
   error?: string;
 }
 
-/**
- * Public readiness check used by Render and local smoke tests.
- * Reports Redis and Qdrant reachability without leaking secrets.
- */
 @Controller('health')
 export class HealthController {
   private readonly qdrant: QdrantClient;

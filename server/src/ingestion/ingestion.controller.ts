@@ -58,7 +58,6 @@ export class IngestionController {
       throw new BadRequestException('Invalid request body');
     }
 
-    // Derive verified GitHub handle strictly from DB / OAuth identity.
     const { data: userRow, error: userErr } = await this.supabase.admin
       .from('users')
       .select('github_handle')

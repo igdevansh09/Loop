@@ -32,12 +32,6 @@ export class RagService {
     @Inject(GeminiService) private readonly gemini: GeminiService,
   ) {}
 
-  /**
-   * Authorization rule (shared with Phase 5 MCP tools):
-   * A founder may inspect an applicant's evidence ONLY if:
-   *   1. caller owns teamId, AND
-   *   2. applicantId actually applied (exists in swipes) to teamId.
-   */
   async assertFounderCanInspectApplicant(params: {
     founderId: string;
     teamId: string;

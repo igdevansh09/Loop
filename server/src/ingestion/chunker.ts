@@ -3,10 +3,6 @@ export interface TextChunk {
   content: string;
 }
 
-/**
- * Splits source files and READMEs into overlapping chunks while trying to
- * respect paragraph / blank-line boundaries so code blocks stay readable.
- */
 export function chunkText(
   rawText: string,
   options: {
@@ -29,7 +25,6 @@ export function chunkText(
     let end = Math.min(start + chunkSize, text.length);
 
     if (end < text.length) {
-      // Prefer breaking on a blank line or newline inside the last 30% of the chunk.
       const searchFrom = start + Math.floor(chunkSize * 0.7);
       const blankLineBreak = text.lastIndexOf('\n\n', end);
       const lineBreak = text.lastIndexOf('\n', end);

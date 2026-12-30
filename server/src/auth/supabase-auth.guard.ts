@@ -18,11 +18,6 @@ export interface AuthenticatedRequest extends Request {
   user?: AuthenticatedUser;
 }
 
-/**
- * Verifies the caller's Supabase JWT on every protected route.
- * Identity ALWAYS comes from the verified token (req.user.id), never from
- * a user_id field inside the request body or query string.
- */
 @Injectable()
 export class SupabaseAuthGuard implements CanActivate {
   constructor(

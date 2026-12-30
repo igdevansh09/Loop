@@ -29,10 +29,6 @@ const pingBodySchema = z.object({
 export class JobsController {
   constructor(@Inject(JobsService) private readonly jobs: JobsService) {}
 
-  /**
-   * Returns 202 Accepted immediately with the durable job ID.
-   * The caller polls GET /v1/jobs/:id to observe queued -> active -> completed.
-   */
   @Post('ping')
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

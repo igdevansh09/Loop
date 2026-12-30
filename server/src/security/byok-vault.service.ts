@@ -7,12 +7,7 @@ import { REDIS_CLIENT } from '../redis/redis.module.js';
 const KEY_PREFIX = 'byok:';
 const TTL_SECONDS = 300; // 5 minutes max lifetime
 
-/**
- * Ephemeral encrypted envelope for user-supplied Gemini API keys (BYOK).
- * Keys are encrypted with AES-256-GCM and stored in a short-TTL Redis entry
- * that is deleted as soon as the worker reads it. Plaintext keys NEVER enter
- * BullMQ job payloads, Supabase tables, or logs.
- */
+// AES-256-GCM envelope stored in Redis with a 5m TTL and deleted on read.
 @Injectable()
 export class ByokVaultService {
   constructor(

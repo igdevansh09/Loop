@@ -18,10 +18,6 @@ import {
   type PingJobData,
 } from './jobs.types.js';
 
-/**
- * BullMQ background worker handling ping, profile ingestion, and team indexing.
- * Lives in IngestionModule (not JobsModule) to keep module dependencies acyclic.
- */
 @Injectable()
 export class JobsWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(JobsWorker.name);
@@ -40,7 +36,7 @@ export class JobsWorker implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // BullMQ workers require maxRetriesPerRequest: null for blocking commands.
+    // Required by BullMQ for blocking Redis worker commands.
     this.workerConnection = new Redis(this.env.REDIS_URL, {
       maxRetriesPerRequest: null,
     });

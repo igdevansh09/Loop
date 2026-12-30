@@ -39,12 +39,6 @@ export interface HybridPoint<T extends Record<string, unknown>> {
   payload: T;
 }
 
-/**
- * Manages Loop's Qdrant collections:
- *   - code_chunks: developer READMEs & source code chunks
- *   - teams: project descriptions & required skills
- * Both collections use named `dense` (768-d Cosine) + `bm25` (sparse IDF).
- */
 @Injectable()
 export class QdrantService {
   private readonly logger = new Logger(QdrantService.name);
@@ -159,10 +153,6 @@ export class QdrantService {
     });
   }
 
-  /**
-   * Deletes old chunks for a repo so renamed/deleted files don't leave ghosts
-   * behind after a new commit is indexed.
-   */
   async deleteRepoChunksExceptCommit(
     userId: string,
     repo: string,
@@ -182,10 +172,6 @@ export class QdrantService {
     });
   }
 
-  /**
-   * Removes every Qdrant point belonging to a deleted user account:
-   * all their code_chunks and all teams they founded.
-   */
   async deleteUserVectors(userId: string): Promise<void> {
     await this.ensureCollections();
 

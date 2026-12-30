@@ -5,20 +5,12 @@ const REQUEST_TIMEOUT_MS = 8_000;
 
 const flagCache = new Map<string, { enabled: boolean; expiresAt: number }>();
 
-/**
- * Returns the configured NestJS backend URL, or null when not set.
- * When null, every caller stays on Supabase directly (safe default).
- */
 export function getBackendBaseUrl(): string | null {
   const url = process.env.EXPO_PUBLIC_BACKEND_URL?.trim();
   if (!url) return null;
   return url.replace(/\/+$/, "");
 }
 
-/**
- * Reads a remote boolean flag from `public.feature_flags` with a 60s cache.
- * Always fails closed to `false` on any network or query error.
- */
 export async function isFeatureEnabled(key: string): Promise<boolean> {
   const now = Date.now();
   const cached = flagCache.get(key);
@@ -59,13 +51,7 @@ async function fetchWithTimeout(
   }
 }
 
-/**
- * Fetches team matches via the NestJS hybrid backend when BOTH:
- *   1. `EXPO_PUBLIC_BACKEND_URL` is configured, AND
- *   2. Supabase feature flag `advanced_backend_enabled` is `true`.
- * Otherwise (or on timeout / network error / 5xx), transparently falls back
- * to Supabase's existing `match_teams_for_user` pgvector RPC.
- */
+// Uses NestJS hybrid matching when flag + URL are set; falls back to Supabase pgvector.
 export async function fetchMatchesWithFallback(
   userId: string,
   limit = 10,
@@ -101,7 +87,7 @@ export async function fetchMatchesWithFallback(
         }
       }
     } catch {
-      // Backend asleep, unreachable, or timed out — fall through to Supabase.
+      // Backend unreachable or timed out; fall back to Supabase.
     }
   }
 

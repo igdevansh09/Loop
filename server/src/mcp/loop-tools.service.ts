@@ -19,14 +19,6 @@ export interface SafeTeamView {
   isCallerFounder: boolean;
 }
 
-/**
- * Auth-bound, strictly READ-ONLY tool implementations shared by:
- *   1. The MCP v2 server (`createLoopMcpServer`)
- *   2. The LangGraph.js application review agent
- *
- * SECURITY RULE: `callerId` ALWAYS comes from the verified auth token,
- * never from a tool argument. There are zero write/accept/reject tools here.
- */
 @Injectable()
 export class LoopToolsService {
   constructor(
@@ -83,7 +75,6 @@ export class LoopToolsService {
       collectionName?: string;
     },
   ): Promise<{ chunks: EvidenceChunk[] }> {
-    // Founder-only + must-have-applied check!
     await this.rag.assertFounderCanInspectApplicant({
       founderId: callerId,
       teamId: input.teamId,
